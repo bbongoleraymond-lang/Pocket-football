@@ -6,6 +6,8 @@ const MODES = ["Broadcast", "Tele Broadcast", "Classic", "Dynamic", "Co-op", "Pl
 var mode = 0
 var time = 0.0
 var aim = Vector3.ZERO
+var shake = 0.0
+var previous_ball = Vector3.ZERO
 
 func _ready():
 	mode = int(Settings.data.camera)
@@ -17,7 +19,9 @@ func cycle():
 
 func follow(delta, ball_pos, player_pos, state, attack):
 	time += delta
-	var focus = Vector3(clampf(ball_pos.x, -41.0, 41.0), 0, ball_pos.z * 0.6)
+	var look_ahead = (ball_pos - previous_ball).limit_length(6.0)
+	previous_ball = ball_pos
+	var focus = Vector3(clampf(ball_pos.x + look_ahead.x * 0.35, -41.0, 41.0), 0, ball_pos.z * 0.6 + look_ahead.z * 0.25)
 	var offset = Vector3(0, 14, 23)
 	var lens = 36.0
 	var speed = 3.0
@@ -41,6 +45,8 @@ func follow(delta, ball_pos, player_pos, state, attack):
 		lens = 48.0
 	elif absf(ball_pos.x) > 30.0:
 		lens = 32.0
+	elif absf(ball_pos.x) > 20.0:
+		lens = lerpf(lens, 32.0, clampf((absf(ball_pos.x) - 20.0) / 15.0, 0.0, 1.0))
 	offset *= Vector3(Settings.data.zoom, Settings.data.zoom * Settings.data.height, Settings.data.zoom)
 	if state == "intro":
 		focus = Vector3(sin(time * 0.25) * 5.0, 1.0, 0)
@@ -66,5 +72,11 @@ func follow(delta, ball_pos, player_pos, state, attack):
 	fov = lerpf(fov, lens, k)
 	position = position.lerp(focus + offset, k)
 	aim = aim.lerp(focus, k)
+	if shake > 0.01:
+		position += Vector3(randf_range(-shake, shake), randf_range(-shake, shake) * 0.35, 0)
+		shake = move_toward(shake, 0.0, delta * 1.8)
 	if position.distance_to(aim) > 0.5:
 		look_at(aim, Vector3.UP)
+
+func impact(amount = 0.32):
+	shake = maxf(shake, amount)

@@ -66,14 +66,24 @@ func _arc(cx, cz, r, from, to):
 func build(config, data):
 	var style = STYLES[int(config.stadium)]
 	var quality = int(data.quality)
+	var match_time = config.time
+	var match_weather = config.weather
+	match data.get("match_lighting", ""):
+		"Night Floodlights":
+			match_time = "Night"
+		"Golden Hour Sunset":
+			match_time = "Evening"
+		"Overcast Rain":
+			match_time = "Evening"
+			match_weather = "Rain"
 	white = _mat(Color(0.9, 0.92, 0.9))
-	_environment(quality, data, config.time, config.weather)
-	_pitch()
+	_environment(quality, data, match_time, match_weather)
+	_pitch(match_weather)
 	for side in [-1.0, 1.0]:
 		_goal(side)
 	_stands(style, data)
 	_details(style, config)
-	if config.weather == "Rain" and data.effects:
+	if match_weather == "Rain" and data.effects:
 		_rain(quality)
 
 func _environment(quality, data, time_of_day, weather):
@@ -102,11 +112,14 @@ func _environment(quality, data, time_of_day, weather):
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = ambient
 	env.ambient_light_energy = 0.45 if night else 0.6
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.ssao_enabled = quality >= 2 and data.effects
 	env.ssr_enabled = quality >= 3 and data.effects
 	env.glow_enabled = quality >= 1 and data.effects
 	env.glow_intensity = 0.35
+	env.fog_enabled = night or weather == "Rain"
+	env.fog_light_color = sky
+	env.fog_density = 0.0022 if weather == "Rain" else 0.0012
 	var we = WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -122,10 +135,11 @@ func _environment(quality, data, time_of_day, weather):
 		light.directional_shadow_max_distance = 80.0 if quality < 2 else 120.0
 		add_child(light)
 
-func _pitch():
+func _pitch(weather = "Clear"):
 	var shader = Shader.new()
 	shader.code = """shader_type spatial;
 varying vec3 w;
+uniform float wet = 0.0;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float noise(vec2 p) {
 	vec2 i = floor(p);
@@ -141,10 +155,12 @@ void fragment() {
 	float blades = noise(w.xz * vec2(14.0, 22.0));
 	float fade = clamp(1.0 - length(fwidth(w.xz)) * 9.0, 0.0, 1.0);
 	ALBEDO = c * (0.82 + 0.3 * patches) * mix(1.0, 0.7 + 0.6 * blades, fade);
-	ROUGHNESS = 0.95;
+	ROUGHNESS = mix(0.95, 0.28, wet);
+	SPECULAR = mix(0.5, 0.9, wet);
 }"""
 	var grass = ShaderMaterial.new()
 	grass.shader = shader
+	grass.set_shader_parameter("wet", 1.0 if weather == "Rain" else 0.0)
 	var plane = PlaneMesh.new()
 	plane.size = Vector2(118, 80)
 	var ground = MeshInstance3D.new()

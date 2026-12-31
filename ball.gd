@@ -6,6 +6,8 @@ const DRAG = 0.011
 const MAGNUS = 0.0065
 const BOUNCE = 0.62
 const ROLL_DECEL = 1.6
+const TETHER_DISTANCE = 1.05
+const TETHER_PULL = 5.5
 const HALF_L = 52.5
 const GOAL_HALF = 3.66
 const GOAL_H = 2.44
@@ -20,6 +22,19 @@ var bounce_factor = BOUNCE
 # Set by the last step, so the match can play sounds.
 var hit_post = false
 var hit_net = false
+var tether_holder = null
+var wet_surface = false
+
+func set_wet_surface(enabled):
+	wet_surface = enabled
+	roll_decel = ROLL_DECEL * (0.42 if enabled else 1.0)
+	bounce_factor = BOUNCE * (0.88 if enabled else 1.0)
+
+func set_tether(player, enabled):
+	tether_holder = player if enabled else null
+
+func release_tether():
+	tether_holder = null
 
 func _ready():
 	var mesh = MeshInstance3D.new()
@@ -67,6 +82,12 @@ func _substep(dt):
 	var accel = -velocity * velocity.length() * DRAG
 	if airborne:
 		accel += Vector3(0, -GRAVITY, 0) + spin.cross(velocity) * MAGNUS
+	elif tether_holder != null and is_instance_valid(tether_holder):
+		var foot = tether_holder.position + tether_holder.facing * 0.42
+		var flat = Vector2(position.x - foot.x, position.z - foot.z)
+		if flat.length() > TETHER_DISTANCE:
+			var correction = flat.normalized() * (flat.length() - TETHER_DISTANCE) * TETHER_PULL
+			accel += Vector3(correction.x, 0, correction.y)
 	velocity += accel * dt
 	var before = position
 	position += velocity * dt

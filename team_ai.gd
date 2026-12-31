@@ -35,13 +35,38 @@ const DIFFICULTY = {
 	"Legendary": {"react": 0.08, "error": 0.55, "tackle": 1.25, "keeper": 0.11, "press": 1},
 }
 
+# Returns a tactical phase that follows the state of the ball, not only the
+# configured club style. This lets the same formation expand or compress.
+static func phase(game, team):
+	var ball = game.ball.position
+	var dir = game.attack_dir(team)
+	if game.possession == team:
+		if ball.x * dir > 18.0:
+			return "Attacking"
+		if ball.x * dir < -18.0:
+			return "Balanced"
+		return "Balanced"
+	return "Defensive" if ball.x * dir > -8.0 else "Balanced"
+
+static func phase_shape(game, team):
+	match phase(game, team):
+		"Attacking":
+			return {"push": 10.0, "press": 2, "width": 1.12}
+		"Defensive":
+			return {"push": -10.0, "press": 1, "width": 0.84}
+		_:
+			return {"push": 0.0, "press": 1, "width": 1.0}
+
 static func spot(p, game):
 	var dir = game.attack_dir(p.team)
 	var ball = game.ball.position
 	var attacking = game.possession == p.team
 	var tactic = game.tactic_for(p.team)
-	var x = p.home.x * 40.0 * dir + ball.x * 0.6 + tactic.push * dir
-	var z = p.home.y * (30.0 * tactic.width if attacking else 21.0) + ball.z * (0.25 if attacking else 0.4)
+	var phase_data = phase_shape(game, p.team)
+	var phase_push = phase_data.push if attacking else phase_data.push * 0.55
+	var phase_width = phase_data.width
+	var x = p.home.x * 40.0 * dir + ball.x * 0.6 + (tactic.push + phase_push) * dir
+	var z = p.home.y * (30.0 * tactic.width * phase_width if attacking else 21.0 * phase_width) + ball.z * (0.25 if attacking else 0.4)
 	if attacking:
 		x += 10.0 * dir
 		if p.home.x > 0.0:

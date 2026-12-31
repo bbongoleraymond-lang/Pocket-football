@@ -103,8 +103,7 @@ func _ready():
 	ball = Ball.new()
 	add_child(ball)
 	if config.weather == "Rain":
-		ball.roll_decel = 1.0
-		ball.bounce_factor = 0.54
+		ball.set_wet_surface(true)
 	for t in 2:
 		var colors = config.home_colors if t == 0 else config.away_colors
 		for i in 11:
@@ -479,6 +478,7 @@ func _play(delta):
 	else:
 		ball.step(delta)
 		if ball.hit_post:
+			camera.impact(0.38)
 			audio.play("post")
 			_say("post", null, possession)
 		if ball.hit_net:
@@ -589,6 +589,7 @@ func _dribble():
 	var p = holder
 	if p == null or p.cooldown > 0.0 or ball.position.y > 0.5 or state != "play":
 		return
+	ball.set_tether(p, true)
 	var gap = Vector2(ball.position.x - p.position.x, ball.position.z - p.position.z).length()
 	var speed = p.velocity.length()
 	if speed < 1.0:
@@ -604,6 +605,7 @@ func _dribble():
 		last_touch = p
 
 func _kick_done(p, v, curl, lift = 0.11):
+	ball.release_tether()
 	p.face(v)
 	p.cooldown = 0.5
 	holder = null
@@ -780,6 +782,7 @@ func tackle(p, sliding):
 		chance *= 0.45
 	chance *= TeamAI.level(p, self).tackle
 	if randf() < chance:
+		ball.release_tether()
 		h.cooldown = 0.7
 		ball.velocity = to.normalized().rotated(Vector3.UP, randf_range(-1.0, 1.0)) * 5.0
 		holder = null
@@ -799,6 +802,7 @@ func _tackles():
 			var foot = p.position + p.facing * 0.8
 			if ball.position.y < 0.6 and foot.distance_to(ball.position) < 0.8:
 				p.tackle_done = true
+				ball.release_tether()
 				ball.velocity = p.facing * 9.0
 				holder = null
 				windup = {}
@@ -864,6 +868,10 @@ func _keeper(k, delta):
 	var b = ball.position
 	var toward = ball.velocity.x * -dir
 	var target = Vector3(own + dir * 1.6, 0, clampf(b.z * 0.2, -2.8, 2.8))
+	# Goalkeeper angle bisector: reduce the angle between the two posts.
+	var to_ball = b - Vector3(own, 0, 0)
+	var angle_z = clampf(to_ball.z / maxf(to_ball.length() + 1.0, 2.0), -1.0, 1.0)
+	target.z = clampf(angle_z * 3.15, -3.2, 3.2)
 	var danger = toward > 8.0 and absf(b.x - own) < 32.0
 	var rushing = false
 	if danger:

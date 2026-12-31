@@ -3,6 +3,7 @@ extends RefCounted
 const PATH = "user://settings.cfg"
 const DEFAULTS = {
 	"difficulty": "Semi-Pro", "half_minutes": 4, "game_speed": 1.0, "assist": true,
+	"match_lighting": "Night Floodlights", "dynamic_lighting": true,
 	"camera": 0, "zoom": 1.0, "height": 1.0,
 	"quality": -1, "shadows": true, "msaa": true, "render_scale": 1.0, "crowd": true, "effects": true, "fullscreen": false,
 	"vol_master": 0.9, "vol_music": 0.5, "vol_crowd": 0.7, "vol_voice": 0.8, "vol_sfx": 0.8,

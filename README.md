@@ -1,5 +1,12 @@
 # Night League Football 3.2
 
+## Next-generation presentation updates
+- ACES tonemapping, atmospheric fog and wet-pitch rendering presets
+- Dynamic tactical phases, weighted spacing, keeper angle-bisector positioning
+- Assisted passing, double-tap sprint knock-on and dribble tether physics
+- Broadcast camera look-ahead, post-hit shake, goal replay and celebration states
+- Glass-themed HUD, player trail radar, penalty areas and mobile sprint-lock rings
+
 **Status: run in Godot 4.8 on Linux, with no script errors.** Automated play covered the menus,
 a full match, the four drills, penalty shootouts and the tournament. Screens were rendered with
 the Compatibility renderer on a machine without a GPU. Not tested: a real phone, touch input,
