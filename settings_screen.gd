@@ -58,6 +58,8 @@ func _show(which):
 		_slide("Camera height", "height", 0.7, 1.4)
 	elif page == "Graphics":
 		_choice("Quality preset (next match)", "quality", [0, 1, 2, 3], ["Low", "Medium", "High", "Ultra"])
+		_choice("Match lighting", "match_lighting", ["Night Floodlights", "Golden Hour Sunset", "Overcast Rain"], ["Night Floodlights", "Golden Hour Sunset", "Overcast Rain"])
+		_toggle("Dynamic match lighting", "dynamic_lighting")
 		_toggle("Shadows (next match)", "shadows")
 		_toggle("Anti-aliasing", "msaa")
 		_slide("Render scale", "render_scale", 0.5, 1.0)

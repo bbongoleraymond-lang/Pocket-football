@@ -7,6 +7,9 @@ var buffered_power = 0.0
 var buffered_style = "normal"
 var buffer_time = 0.0
 var last_style = "normal"
+var sprint_tap_time = 0.0
+var sprint_taps = 0
+var knock_on = 0.0
 
 func _stick():
 	var v = Input.get_vector("left", "right", "up", "down")
@@ -45,7 +48,27 @@ func _do(game, p, kind, power, style):
 		game.shoot(p, power, signf(s.z) if absf(s.z) > 0.25 else 0.0, style)
 		Settings.vibrate(40)
 	else:
-		game.pass_ball(p, _aim(p), kind)
+		var direction = _aim(p)
+		# Assist the passing direction by selecting a teammate inside the
+		# forward input cone. Without assist, preserve the raw directional pass.
+		if kind != "lob" and Settings.data.assist:
+			var receiver = null
+			var best = -1.0
+			for mate in game.teams[p.team]:
+				if mate == p or mate.sent_off or mate.is_keeper:
+					continue
+				var to = mate.position - p.position
+				if to.length() < 3.0 or to.length() > 42.0:
+					continue
+				var alignment = direction.dot(to.normalized())
+				if alignment > 0.15:
+					var score = alignment * 20.0 - absf(to.cross(direction).length()) * 0.25
+					if score > best:
+						best = score
+						receiver = mate
+			if receiver != null:
+				direction = (receiver.position + receiver.velocity * (0.55 if kind == "through" else 0.35) - p.position).normalized()
+		game.pass_ball(p, direction, kind)
 		Settings.vibrate(15)
 
 func restart_input(game, p):
@@ -77,6 +100,16 @@ func update(game, delta):
 	var stick = _stick()
 	p.wish = stick
 	p.sprinting = Input.is_action_pressed("sprint")
+	sprint_tap_time = maxf(0.0, sprint_tap_time - delta)
+	if Input.is_action_just_pressed("sprint"):
+		sprint_taps = sprint_taps + 1 if sprint_tap_time > 0.0 else 1
+		sprint_tap_time = 0.28
+	if sprint_taps >= 2:
+		knock_on = 0.22
+		sprint_taps = 0
+	if knock_on > 0.0:
+		knock_on -= delta
+		p.sprinting = true
 	# Holding SKILL without the ball jockeys: slower, always facing the ball.
 	p.jockey = Input.is_action_pressed("skill") and opponent_has
 	if p.jockey:

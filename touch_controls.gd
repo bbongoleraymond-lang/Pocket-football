@@ -143,6 +143,8 @@ func _draw():
 		var fill = Color(0.78, 1.0, 0.18, 0.75 * dim) if held else Color(0.03, 0.06, 0.12, 0.55 * dim)
 		draw_circle(_center(i), r, fill)
 		draw_arc(_center(i), r, 0, TAU, 48, Color(1, 1, 1, 0.55 * dim), 3.0, true)
+		if i == 4:
+			draw_arc(_center(i), r + 11.0, 0, TAU, 48, Color(0.78, 1.0, 0.18, 0.65 * dim), 4.0, true)
 		if i == 0 and charge > 0.0:
 			draw_arc(_center(i), r + 8.0, -PI / 2.0, -PI / 2.0 + TAU * charge, 48, Color(1.0, 0.65, 0.1), 10.0, true)
 		var ink = Color(0.03, 0.05, 0.1, dim) if held else Color(1, 1, 1, dim)
